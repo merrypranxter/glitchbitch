@@ -33,6 +33,8 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import { engineInfo, engines, touchModes, makeMark, motionModes, tunnelModes, compositionModes, backdropModes, microModes, substanceModes, wiggleModes, randomize, initial, numericRanges } from "../data";
+import {suggestedCut} from "../glass-looks.js";
+import {cuts,applyCut,shuffleCut} from "../liquid-cut.js";
 import {hexagramPresets,applyHexagramPreset,remixHexagram,disableHexagram} from "../hexagram-terraces.js";
 import {polesModes,polesPresets,applyPolesPreset,shufflePoles,hidePoles} from "../complex-poles.js";
 import {qdModes,qdOrders,qdPresets,applyQdPreset,shuffleQd,hideQd} from "../quasicrystal-dissolution.js";
@@ -163,6 +165,8 @@ const icons = [
   Grid3X3,
   Dna,
   Box,
+  Orbit, Hexagon, Flower2,
+  Dna, Shell, Waves, Orbit, Layers, Gem,
 ];
 const deg = (v) => `${Math.round(v)}°`;
 /** Small "reseed just this thing" button used across effects. */
@@ -318,6 +322,12 @@ export function MathInspector({ history, locked, onLock, onLookbook }) {
           <span>{engineInfo[state.engine].family}</span>
           {engineInfo[state.engine].description}
         </div>
+        {suggestedCut(state.engine) && (
+          <button type="button" className="subtle-button full"
+            onClick={()=>history.change(s=>applyCut(s,suggestedCut(s.engine)))}>
+            <Gem size={13}/> Try {suggestedCut(state.engine)} · FX → Liquid Cut
+          </button>
+        )}
         <button className="subtle-button full" onClick={onLookbook}>
           <BookOpen size={13} />
           Browse the lookbook
@@ -757,7 +767,7 @@ export function EffectsInspector({ history, onTool, tool, scope = "effects" }) {
     ["View motion & depth",(x,r)=>({...spinLegacy(["wiggleAmount","wiggleDepth","wiggleSpeed","wiggleLayers"])(x,r),wiggleMode:wiggleModes.filter(m=>m!=="Off")[Math.floor(r()*wiggleModes.filter(m=>m!=="Off").length)]}),[
       (x,r)=>({...spinLegacy(["stereoAmount","stereoDepth","stereoParallax","stereoMorph","stereoGlow","stereoWiggle"])(x,r),stereoShape:["Gyroid Cathedral","Metaball Choir","Opal Knot","Crystal Lattice","Ribbon Wormhole"][Math.floor(r()*5)],stereoQuality:Math.min(40,x.stereoQuality||40)})]],
     ["Microscopic shapes", remixMicro, [shuffleQd]],
-    ["Glass & refraction", shuffleMathematicalGlass, [
+    ["Glass & refraction", shuffleMathematicalGlass, [shuffleCut,
       (x,r)=>shuffleMathematicalGlass(x,r,"interior"),
       (x,r)=>shuffleMathematicalGlass(x,r,"motion"),
       (x,r)=>shuffleMathematicalGlass(x,r,"material"),
@@ -3220,6 +3230,31 @@ export function EffectsInspector({ history, onTool, tool, scope = "effects" }) {
         video layer. On weak GPUs, preview reports missing effects
         and exact export refuses an incomplete rendering.
       </p>
+    </>,
+    "liquid-cut": <>
+      <p className="control-note">Pick a finish to light the contours of your current math. Each button loads its own slider settings.</p>
+      <div className="palette-action-grid">
+        {cuts.map(cut=><button type="button" key={cut.name}
+          className="button secondary" title={cut.note}
+          aria-pressed={s.cutAmount>0 && s.cutMode===cut.name}
+          onClick={()=>history.change(x=>applyCut(x,cut.name))}>
+          {s.cutAmount>0 && s.cutMode===cut.name && <Gem size={13}/>}
+          {cut.name}
+        </button>)}
+      </div>
+      <p className="control-note">{s.cutAmount>0
+        ? cuts.find(cut=>cut.name===s.cutMode)?.note
+        : "Off. Raise the strength to use your last settings."}</p>
+      <Parameter label="Liquid Cut strength" name="cutAmount" history={history}/>
+      <Parameter label="Ridge density" name="cutDensity" history={history}/>
+      <Parameter label="Bevel depth" name="cutDepth" history={history}/>
+      <Parameter label="Palette dispersion" name="cutDispersion" history={history}/>
+      <Parameter label="Reflection polish" name="cutPolish" history={history}/>
+      <Parameter label="Light angle" name="cutAngle" history={history} format={v=>deg(v*3.6)}/>
+      <Parameter label="Light travel" name="cutDrift" history={history}/>
+      <Reseed label="Shuffle Liquid Cut only" onClick={()=>history.change(x=>shuffleCut(x))}/>
+      <button type="button" className="button secondary" disabled={!s.cutAmount}
+        onClick={()=>history.change(x=>({...x,cutAmount:0}))}>Turn off Liquid Cut</button>
     </>,
     "schlieren": <>
       <GlassOpticalLab history={history}/>

@@ -1210,6 +1210,24 @@ export const effectSearchTerms = {
     "Ink misregistration",
     "misregister"
   ],
+  "liquid-cut": [
+    "Liquid Cut strength",
+    "cutAmount",
+    "Ridge density",
+    "cutDensity",
+    "Bevel depth",
+    "cutDepth",
+    "Palette dispersion",
+    "cutDispersion",
+    "Reflection polish",
+    "cutPolish",
+    "Light angle",
+    "cutAngle",
+    "Light travel",
+    "cutDrift",
+    "Shuffle Liquid Cut only",
+    "Turn off Liquid Cut"
+  ],
   "schlieren": [
     "Glass structure",
     "schlierenMode",

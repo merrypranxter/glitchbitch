@@ -1,3 +1,5 @@
+import {glassFields} from "./glass-fields.js";
+import {cutControls,cutDefaults,cutModes,shuffleCut} from "./liquid-cut.js";
 import {shuffleLife} from "./life-recipes.js";
 import {protectCategorySettings} from "./category-locks.js";
 import { PALETTE_VAULT } from "./palette-vault.js";
@@ -110,6 +112,7 @@ export const engineInfo = [
   ["Schottky Lace", "Breathing Kleinian circle inversions produce neon fractal filigree and clustered boundaries.", "Non-Euclidean"],
   ["Sigil Glass", "Animated triangle, hexagon and orbital SDFs etch refractive-looking prismatic geometry.", "Optical"],
   ["Moiré DNA", "Three detuned petal gratings generate flowing chromatic rosettes and optical interference.", "Interference"],
+  ...glassFields.map(({name, description, family}) => [name,description,family]),
 ].map(([name, description, family], id) => ({ id, name, description, family }));
 export const engines = engineInfo.map((e) => e.name);
 export const originalPalettes = [
@@ -630,6 +633,7 @@ export const numericRanges = {
   kdGlow: [0, 100],
   kdWarp: [0, 100],
   kdVariation: [0, 100],
+  ...Object.fromEntries(cutControls.map(k => [k,[0,100]])),
   vcAmount: [0, 100],
   vcScale: [0, 100],
   vcSpeed: [0, 100],
@@ -1455,6 +1459,7 @@ export const initial = {
   kdWarp: 52,
   kdVariation: 42,
   vcMode: "Violet Curl Sea",
+  ...cutDefaults,
   vcAmount: 0,
   vcScale: 56,
   vcSpeed: 49,
@@ -1965,6 +1970,7 @@ export function validateRecipe(input) {
     spxMode: spxModes,
     psMode: psModes,
     kdMode: kdModes,
+    cutMode: cutModes,
     vcMode: vcModes,
     substanceMode: substanceModes,
     photonSpecies: photonSpecies,
@@ -2411,6 +2417,7 @@ export function randomize(state, locks={}, mutate=false, random=Math.random) {
       ...spxControls,
       ...psControls,
       ...kdControls,
+      ...cutControls,
       ...vcControls,
       "tunnelTwist","tunnelDepth","tunnelRidges","tunnelPulse",
       "tunnelAperture","tunnelVariation",
@@ -2513,6 +2520,7 @@ export function randomize(state, locks={}, mutate=false, random=Math.random) {
       if(key.startsWith("spx") && state.spxAmount<=0)continue;
       if(key.startsWith("ps") && state.psAmount<=0)continue;
       if(key.startsWith("kd") && state.kdAmount<=0)continue;
+      if(key.startsWith("cut") && state.cutAmount<=0)continue;
       if(key.startsWith("vc") && state.vcAmount<=0)continue;
       if(key.startsWith("semanticGravity") && !hasSemanticLettering(state))continue;
       // Do not silently activate optical coats on previously saved artwork.
@@ -2789,6 +2797,8 @@ export function randomize(state, locks={}, mutate=false, random=Math.random) {
   s.kdMode=sample(kdModes,random);
   s.kdAmount=random()<.38?39+random()*61:0;
   for(const key of kdControls)if(key!=="kdAmount")s[key]=random()*100;
+  Object.assign(s,shuffleCut({cutMode:state.cutMode},random));
+  if(random()>.36)s.cutAmount=0;
   s.vcMode=sample(vcModes,random);
   s.vcAmount=random()<.50?36+random()*64:0;
   for(const key of vcControls)if(key!=="vcAmount")s[key]=random()*100;

@@ -16,7 +16,7 @@ export const categoryPrefixes={
     "Print textures":["dither","riso","misregister"],
     "View motion & depth":["wiggle","stereo"],
     "Microscopic shapes":["micro","qd"],
-    "Glass & refraction":["schlieren"],
+    "Glass & refraction":["schlieren","cut"],
     "Materials & textures":["substance","vld","velvet","hcr","crochet"],
     "Light & optical ornaments":["photon","alchemy"],
     "Chromatic alchemy":["alchemy","spx"],

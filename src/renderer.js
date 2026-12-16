@@ -17,6 +17,8 @@ import {g2Modes,g2GLSL} from "./g2-torsion-membranes.js";
 import {spxModes,spxGLSL} from "./subpixel-moire-wave11.js";
 import {psModes,psGLSL} from "./prismatic-scale-matrix-wave12.js";
 import {kdModes,kdGLSL} from "./kleinian-dither-wave13.js";
+import {glassBranches,usesGlassEngine,isGlassEngine} from "./glass-fields.js";
+import {cutControls,cutModes,cutGLSL} from "./liquid-cut.js";
 import {vcModes,vcGLSL} from "./curlwave-witchcraft-wave14.js";
 import { motionGLSL } from "./motion.js";
 import { feedbackVertex, feedbackFragment, feedbackDisplayFragment } from "./feedback.js";
@@ -757,6 +759,7 @@ else if(kind==14){f=fivefoldDiffraction(p);}
 else if(kind==15){f=biologicalField(p);}
 else if(kind==16){f=.18*sin(length(p)*3.+time*.47)+.12*cos(atan(p.y,p.x)*5.-time*.22);}
 else if(kind==17 || kind==18 || kind==19){f=strangeField(p,kind);}
+/* GLASS_FIELDS */
 else {f=0.;}
 return f;}
 float composed(vec2 p){float a=field(p,engine);if(blend<.001)return a;float b=field(rotate(.43)*p+vec2(.37,-.21),secondaryEngine);float c=b;if(blendMode==1)c=a*b*2.;if(blendMode==2)c=abs(a-b);return mix(a,c,blend);}
@@ -767,6 +770,7 @@ if(colorAmount>.0){float t=colorTime/12.;vec2 s=(uv-.5)*3.;float voice=0.;if(col
 }phase+=colorAmount*voice;}
 phase+=source;if(posterize)phase=floor(phase*7.)/7.;return phase;}
 /* COMPOSITION_MODULE */
+/* CUT_MODULE */
 /* BACKDROP_MODULE */
 /* MICRO_MODULE */
 /* SUBSTANCE_MODULE */
@@ -844,6 +848,7 @@ else if(marks[i].w<1.5)p+=vec2(-d.y,d.x)*force*8.;else if(marks[i].w<2.5)p+=d*fo
 /* G2_PRE */
 /* VC_PRE */
 float v=composed(p);/* HEXAGRAM_VALUE */chromaticFragmentRow=chromaticStructuralRow(chromaticFragmentRow,v,p);vec3 col=palette(phaseOf(v,uv,source));float edge=pow(.5+.5*sin(v*(2.+complexity*5.)*TAU),18.);col*=.72+edge*.5;if(bloom)col+=edge*col*.24;
+/* CUT_POST */
 /* BACKDROP_POST */
 /* HEXAGRAM_POST */
 /* COMPOSITION_POST */
@@ -918,6 +923,7 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
   const programs = new Map();
   let active, fence = null, memory = null, memoryShader = null, memoryDisabled = false;
   let stereoUnavailable = false, materialUnavailable = false,
+    glassFieldsUnavailable = false, cutUnavailable = false,
     strangeUnavailable = false, atmosphereUnavailable = false,
     atmosphereBUnavailable = false, habitatUnavailable = false,
     typeShaderUnavailable = false, compositionUnavailable = false,
@@ -939,7 +945,7 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
     successionUnavailable = false, foodWebUnavailable = false;
   function compatibleShaderState(s){
     const source = stereoUnavailable ? safe2DSelection(s) : s;
-    if(!vcUnavailable && !kdUnavailable && !psUnavailable && !spxUnavailable && !g2Unavailable && !breedUnavailable && !velvetUnavailable && !crochetUnavailable && !qdUnavailable && !polesUnavailable && !hexagramUnavailable && !injuryUnavailable && !alchemyUnavailable &&
+    if(!glassFieldsUnavailable && !cutUnavailable && !vcUnavailable && !kdUnavailable && !psUnavailable && !spxUnavailable && !g2Unavailable && !breedUnavailable && !velvetUnavailable && !crochetUnavailable && !qdUnavailable && !polesUnavailable && !hexagramUnavailable && !injuryUnavailable && !alchemyUnavailable &&
        !materialUnavailable && !typeShaderUnavailable &&
        !compositionUnavailable && !backdropUnavailable &&
        !microUnavailable && !substanceUnavailable && !wiggleUnavailable &&
@@ -963,6 +969,7 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
       ...(spxUnavailable ? {spxAmount:0}:{}),
       ...(psUnavailable ? {psAmount:0}:{}),
       ...(kdUnavailable ? {kdAmount:0}:{}),
+      ...(cutUnavailable ? {cutAmount:0}:{}),
       ...(vcUnavailable ? {vcAmount:0}:{}),
       ...(injuryUnavailable ? {injuryAmount:0}:{}),
       ...(alchemyUnavailable ? {alchemyAmount:0}:{}),
@@ -996,6 +1003,8 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
         engine: source.engine>=17 && source.engine<=19 ? 0 : source.engine,
         secondaryEngine: source.secondaryEngine>=17 && source.secondaryEngine<=19 ? 1 : source.secondaryEngine
       }:{}),
+      ...(glassFieldsUnavailable && isGlassEngine(source.engine) ? {engine:0}:{}),
+      ...(glassFieldsUnavailable && isGlassEngine(source.secondaryEngine) ? {secondaryEngine:1}:{}),
       ...(filamentMaterialUnavailable ? {filamentMaterial:"Original thread",filamentSecondMaterial:"Original thread",
         filamentNap:0,filamentBeads:0}:{}),
       ...(wiggleUnavailable ? {wiggleAmount:0}:{})
@@ -1537,6 +1546,7 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
       withSpx = s.spxAmount>0,
       withPs = s.psAmount>0,
       withKd = s.kdAmount>0,
+      withCut = s.cutAmount>0,
       withVc = s.vcAmount>0,
       withLettering = false, // Lettering is a separate, fail-safe GPU compositing pass.
       withComposition = blended && s.compositionAmount>0,
@@ -1610,7 +1620,7 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
       ),
       withStrange = (s.engine>=17 && s.engine<=19) ||
         (blended && s.secondaryEngine>=17 && s.secondaryEngine<=19),
-      key = `${s.engine}/${blended ? s.secondaryEngine : "off"}/${s.split > 0.1}/${withStereo ? "stereo" : "flat"}/${withMaterial ? "foil" : "plain"}/${withLettering ? "letters" : "unlettered"}/${withComposition ? "territories" : "full"}/${withBackdrop ? "backdrop"+backdropModes.indexOf(s.backdropMode) : "unbacked"}/${withMicro ? "micro"+microModes.indexOf(s.microMode) : "untextured"}/${withSubstance ? "substance"+substanceModes.indexOf(s.substanceMode) : "bare"}/${withPhoton ? `photon${photonSpecies.indexOf(s.photonSpecies)}` : "unlit"}/${withUnderlay ? `underlay${underlayModes.indexOf(s.underlayMode)}` : "bare-ground"}/${withFilament ? `filament${filamentSpecies.indexOf(s.filamentSpecies)}` : "unstitched"}/${withHybrid ? `hybrid${filamentSpecies.indexOf(s.filamentSecondSpecies)}` : "single"}/${withFilament ? `fiber${filamentMaterials.indexOf(s.filamentMaterial)}` : "barefiber"}/${withHybrid ? `fiber2${filamentMaterials.indexOf(s.filamentSecondMaterial)}` : "singlefiber"}/${withFiberDetail ? "fiber-detail" : "classic-fiber"}/${withConstruction?"construction"+fiberConstructionModes.indexOf(s.filamentConstruction):"single-strand"}/${withMicroloom?"microloom"+microloomModes.indexOf(s.filamentMicroloom):"plain-interior"}/${withTextilePhysics?"textile-physics"+textilePhysicsModes.indexOf(s.filamentPhysics):"stable-yarn"}/${withTextileChroma?"textile-chroma"+textileChromaModes.indexOf(s.filamentChroma):"original-pigment"}/${withTextileArchitecture?"textile-architecture"+textileArchitectureModes.indexOf(s.filamentArchitecture):"bare-architecture"}/${withTextileDimension?"textile-dim"+textileDimensionModes.indexOf(s.filamentDimMode)+"x"+textileArchitectureModes.indexOf(s.filamentDimTarget):"static-architecture"}/${withTextileMeta?"textile-meta"+textileMetaModes.indexOf(s.filamentMeta):"natural-scaffold"}/${withTextileEngraving?"engraving"+textileEngravingModes.indexOf(s.filamentEngraveMode):"unengraved"}/${withTextileAlchemy?"textile-alchemy"+textileAlchemyModes.indexOf(s.filamentAlchMode)+"x"+textileMetaModes.indexOf(s.filamentAlchTarget):"stable-material"}/${withTextileEcology?"textile-ecology"+textileEcologyModes.indexOf(s.filamentEcology):"clean-fibers"}/${withStitch ? "sewing"+filamentStitchModes.indexOf(s.filamentStitchMode) : "still-loom"}/${withSculpt ? "relief"+filamentSculptModes.indexOf(s.filamentSculptMode) : "flat-thread"}/${withAdornment ? "trinket"+filamentAdornmentModes.indexOf(s.filamentAdornmentMode)+(withHybrid?"x"+filamentAdornmentModes.indexOf(s.filamentSecondAdornmentMode):"")+"c"+Math.max(0,jewelryColonyModes.indexOf(s.filamentAdornmentColony)) : "bare-trinkets"}/${withMorph?"morph"+filamentMaterials.indexOf(s.filamentMorphTarget)+(withHybrid?"x"+filamentMaterials.indexOf(s.filamentSecondMorphTarget):""):"no-morph"}/${withContagion?"contagion"+filamentContagionModes.indexOf(s.filamentContagionMode):"no-contagion"}/${withNeural?"neural"+filamentNeuralModes.indexOf(s.filamentNeuralMode):"no-neural"}/${withPlastic?"plastic"+filamentPlasticModes.indexOf(s.filamentPlasticMode):"no-plastic"}/${withScars?"scars"+filamentScarModes.indexOf(s.filamentScarMode):"no-scars"}/${withRegen?"regen"+filamentRegenModes.indexOf(s.filamentRegenMode):"no-regen"}/${withAtmosphere ? `atmo${atmosphereModes.indexOf(s.atmoMode)}` : "no-atmo"}/${withAtmosphereB ? `atmoB${atmosphereModes.indexOf(s.atmoBMode)}blend${atmosphereBlendModes.indexOf(s.atmoBBlendMode)}` : "no-atmoB"}/${withHabitat ? `habA${atmosphereHabitats.indexOf(s.atmoMaskMode)}habB${atmosphereSecondHabitats.indexOf(s.atmoBMaskMode)}` : "no-habitat"}/${withCortex ? "cortex" : "no-cortex"}/${withSpore ? "spores" : "no-spores"}/${withSubstrate ? "substrate" : "no-substrate"}/${withSymbiosis ? "symbiosis" : "no-symbiosis"}/${withGene ? "bloodlines" : "no-bloodlines"}/${withSelection ? "survival" : "no-survival"}/${withApocalypse ? "apocalypse" : "no-apocalypse"}/${withFossil ? "fossils" : "no-fossils"}/${withSuccession ? "succession" : "no-succession"}/${withFoodWeb ? "food-web" : "no-food-web"}/${withWiggle ? "wiggle" : "still"}/${withAlchemy ? "alchemy"+alchemyModes.indexOf(s.alchemyMode) : "no-alchemy"}/${withInjury ? "injury"+injuryModes.indexOf(s.injuryMode) : "no-injury"}/${withOptics ? "struct-opt"+(withOpticsA?structuralOpticsModes.indexOf(s.filamentOpticsMode):0)+"x"+(withOpticsB?structuralOpticsModes.indexOf(s.filamentSecondOpticsMode):0):"bare-optics"}/${withSemantic?"semantic-glyph":"no-semantic-glyph"}/${withHexagram?"hexagram":"no-hexagram"}/${withPoles?"complex-poles":"no-complex-poles"}/${withQd?"quasi-dissolve":"no-quasi-dissolve"}/${withVelvet?"velvet":"no-velvet"}/${withCrochet?"crochet":"no-crochet"}/${withBreed?"crossbreed":"no-crossbreed"}/${withG2?"g2-torsion":"no-g2"}/${withSpx?"subpixel-"+spxModes.indexOf(s.spxMode):"no-subpixel"}/${withPs?"prism-scales-"+psModes.indexOf(s.psMode):"no-prism-scales"}/${withKd?"klein-dither-"+kdModes.indexOf(s.kdMode):"no-klein-dither"}/${withVc?"curlwave-"+vcModes.indexOf(s.vcMode):"no-curlwave"}`;
+      key = `${withCut ? "cut" : "uncut"}/${s.engine}/${blended ? s.secondaryEngine : "off"}/${s.split > 0.1}/${withStereo ? "stereo" : "flat"}/${withMaterial ? "foil" : "plain"}/${withLettering ? "letters" : "unlettered"}/${withComposition ? "territories" : "full"}/${withBackdrop ? "backdrop"+backdropModes.indexOf(s.backdropMode) : "unbacked"}/${withMicro ? "micro"+microModes.indexOf(s.microMode) : "untextured"}/${withSubstance ? "substance"+substanceModes.indexOf(s.substanceMode) : "bare"}/${withPhoton ? `photon${photonSpecies.indexOf(s.photonSpecies)}` : "unlit"}/${withUnderlay ? `underlay${underlayModes.indexOf(s.underlayMode)}` : "bare-ground"}/${withFilament ? `filament${filamentSpecies.indexOf(s.filamentSpecies)}` : "unstitched"}/${withHybrid ? `hybrid${filamentSpecies.indexOf(s.filamentSecondSpecies)}` : "single"}/${withFilament ? `fiber${filamentMaterials.indexOf(s.filamentMaterial)}` : "barefiber"}/${withHybrid ? `fiber2${filamentMaterials.indexOf(s.filamentSecondMaterial)}` : "singlefiber"}/${withFiberDetail ? "fiber-detail" : "classic-fiber"}/${withConstruction?"construction"+fiberConstructionModes.indexOf(s.filamentConstruction):"single-strand"}/${withMicroloom?"microloom"+microloomModes.indexOf(s.filamentMicroloom):"plain-interior"}/${withTextilePhysics?"textile-physics"+textilePhysicsModes.indexOf(s.filamentPhysics):"stable-yarn"}/${withTextileChroma?"textile-chroma"+textileChromaModes.indexOf(s.filamentChroma):"original-pigment"}/${withTextileArchitecture?"textile-architecture"+textileArchitectureModes.indexOf(s.filamentArchitecture):"bare-architecture"}/${withTextileDimension?"textile-dim"+textileDimensionModes.indexOf(s.filamentDimMode)+"x"+textileArchitectureModes.indexOf(s.filamentDimTarget):"static-architecture"}/${withTextileMeta?"textile-meta"+textileMetaModes.indexOf(s.filamentMeta):"natural-scaffold"}/${withTextileEngraving?"engraving"+textileEngravingModes.indexOf(s.filamentEngraveMode):"unengraved"}/${withTextileAlchemy?"textile-alchemy"+textileAlchemyModes.indexOf(s.filamentAlchMode)+"x"+textileMetaModes.indexOf(s.filamentAlchTarget):"stable-material"}/${withTextileEcology?"textile-ecology"+textileEcologyModes.indexOf(s.filamentEcology):"clean-fibers"}/${withStitch ? "sewing"+filamentStitchModes.indexOf(s.filamentStitchMode) : "still-loom"}/${withSculpt ? "relief"+filamentSculptModes.indexOf(s.filamentSculptMode) : "flat-thread"}/${withAdornment ? "trinket"+filamentAdornmentModes.indexOf(s.filamentAdornmentMode)+(withHybrid?"x"+filamentAdornmentModes.indexOf(s.filamentSecondAdornmentMode):"")+"c"+Math.max(0,jewelryColonyModes.indexOf(s.filamentAdornmentColony)) : "bare-trinkets"}/${withMorph?"morph"+filamentMaterials.indexOf(s.filamentMorphTarget)+(withHybrid?"x"+filamentMaterials.indexOf(s.filamentSecondMorphTarget):""):"no-morph"}/${withContagion?"contagion"+filamentContagionModes.indexOf(s.filamentContagionMode):"no-contagion"}/${withNeural?"neural"+filamentNeuralModes.indexOf(s.filamentNeuralMode):"no-neural"}/${withPlastic?"plastic"+filamentPlasticModes.indexOf(s.filamentPlasticMode):"no-plastic"}/${withScars?"scars"+filamentScarModes.indexOf(s.filamentScarMode):"no-scars"}/${withRegen?"regen"+filamentRegenModes.indexOf(s.filamentRegenMode):"no-regen"}/${withAtmosphere ? `atmo${atmosphereModes.indexOf(s.atmoMode)}` : "no-atmo"}/${withAtmosphereB ? `atmoB${atmosphereModes.indexOf(s.atmoBMode)}blend${atmosphereBlendModes.indexOf(s.atmoBBlendMode)}` : "no-atmoB"}/${withHabitat ? `habA${atmosphereHabitats.indexOf(s.atmoMaskMode)}habB${atmosphereSecondHabitats.indexOf(s.atmoBMaskMode)}` : "no-habitat"}/${withCortex ? "cortex" : "no-cortex"}/${withSpore ? "spores" : "no-spores"}/${withSubstrate ? "substrate" : "no-substrate"}/${withSymbiosis ? "symbiosis" : "no-symbiosis"}/${withGene ? "bloodlines" : "no-bloodlines"}/${withSelection ? "survival" : "no-survival"}/${withApocalypse ? "apocalypse" : "no-apocalypse"}/${withFossil ? "fossils" : "no-fossils"}/${withSuccession ? "succession" : "no-succession"}/${withFoodWeb ? "food-web" : "no-food-web"}/${withWiggle ? "wiggle" : "still"}/${withAlchemy ? "alchemy"+alchemyModes.indexOf(s.alchemyMode) : "no-alchemy"}/${withInjury ? "injury"+injuryModes.indexOf(s.injuryMode) : "no-injury"}/${withOptics ? "struct-opt"+(withOpticsA?structuralOpticsModes.indexOf(s.filamentOpticsMode):0)+"x"+(withOpticsB?structuralOpticsModes.indexOf(s.filamentSecondOpticsMode):0):"bare-optics"}/${withSemantic?"semantic-glyph":"no-semantic-glyph"}/${withHexagram?"hexagram":"no-hexagram"}/${withPoles?"complex-poles":"no-complex-poles"}/${withQd?"quasi-dissolve":"no-quasi-dissolve"}/${withVelvet?"velvet":"no-velvet"}/${withCrochet?"crochet":"no-crochet"}/${withBreed?"crossbreed":"no-crossbreed"}/${withG2?"g2-torsion":"no-g2"}/${withSpx?"subpixel-"+spxModes.indexOf(s.spxMode):"no-subpixel"}/${withPs?"prism-scales-"+psModes.indexOf(s.psMode):"no-prism-scales"}/${withKd?"klein-dither-"+kdModes.indexOf(s.kdMode):"no-klein-dither"}/${withVc?"curlwave-"+vcModes.indexOf(s.vcMode):"no-curlwave"}`;
     if (programs.has(key)) {
       const cached = programs.get(key);
       programs.delete(key);
@@ -1627,6 +1637,9 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
       source = source.replace("if(blend<.001)return a;", "return a;");
     // The offspring reuses existing parent shader diagnostics and never
     // evaluates an extra parent field or raymarch to cross them.
+    source=source.replace("/* GLASS_FIELDS */",glassBranches(s));
+    source=source.replace("/* CUT_MODULE */",withCut ? cutGLSL : "");
+    source=source.replace("/* CUT_POST */",withCut ? "col=liquidCut(col,v,uv,source);" : "");
     source=source.replace("/* VC_MODULE */",withVc ? vcGLSL : "");
     source=source.replace("/* VC_PRE */",withVc
       ? "p+=vcWarpPoint(p);" : "");
@@ -2169,6 +2182,8 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
     fallbackNotice(state) {
       if(!state)return "";
       const missing=[];
+      if(cutUnavailable && state.cutAmount>0)missing.push("Liquid Cut");
+      if(glassFieldsUnavailable && usesGlassEngine(state))missing.push("Glass engines");
       if(vcUnavailable && state.vcAmount>0)
         missing.push("Curlwave Witchcraft");
       if(kdUnavailable && state.kdAmount>0)
@@ -2260,7 +2275,13 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
           lastCompileError=e;
           // Preview may downgrade gracefully; exported art must NEVER be downgraded.
           if(exactEffects)throw artworkParityError("Full-effect shader failed to compile",e);
-          if(candidate.vcAmount>0 && !vcUnavailable){
+          if(candidate.cutAmount>0 && !cutUnavailable){
+            cutUnavailable=true;
+            console.warn("Liquid Cut unavailable on this GPU.",e);
+          }else if(usesGlassEngine(candidate) && !glassFieldsUnavailable){
+            glassFieldsUnavailable=true;
+            console.warn("Glass field unavailable on this GPU. Showing a fallback field.",e);
+          }else if(candidate.vcAmount>0 && !vcUnavailable){
             vcUnavailable=true;
             console.warn("Curlwave Witchcraft shader is too expensive for this GPU; preserving earlier art.",e);
           }else if(candidate.kdAmount>0 && !kdUnavailable){
@@ -2710,6 +2731,10 @@ export function createRenderer(canvas, {exactEffects=false} = {}) {
       gl.uniform1i(loc("spxMode"),spxModes.indexOf(s.spxMode));
       gl.uniform1i(loc("psMode"),psModes.indexOf(s.psMode));
       gl.uniform1i(loc("kdMode"),kdModes.indexOf(s.kdMode));
+      if(compiledState.cutAmount>0){
+        gl.uniform1i(loc("cutMode"),cutModes.indexOf(compiledState.cutMode));
+        for(const key of cutControls)gl.uniform1f(loc(key),compiledState[key]/100);
+      }
       gl.uniform1i(loc("vcMode"),vcModes.indexOf(s.vcMode));
       gl.uniform1i(loc("substrateMode"),substrateModes.indexOf(s.substrateMode));
       gl.uniform1i(loc("symbiosisMode"),symbiosisModes.indexOf(s.symbiosisMode));

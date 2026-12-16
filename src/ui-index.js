@@ -1,3 +1,5 @@
+import {glassFields} from "./glass-fields.js";
+import {cutControls,cutModes} from "./liquid-cut.js";
 import { effectDetails } from "./effect-details.js";
 import { effectSearchTerms } from "./effect-search-terms.js";
 import { effectActivity } from "./effect-activity.js";
@@ -31,6 +33,7 @@ export const sections = [
       "fivefold diffraction", "chromatic infection", "stereo ghost machine",
       "schottky lace", "kleinian", "circle inversion", "sigil glass", "prismatic sigil",
       "moiré dna", "moire dna", "flower moire", "optical interference",
+      ...glassFields.flatMap(e=>[e.name,e.family]), "chladni", "glass engines",
       "lock engine", "lookbook"] },
   { id: "g2-membrane", tab: "Math", title: "G₂ Torsion Membranes",
     on: ["g2Amount"],
@@ -237,6 +240,11 @@ export const sections = [
       "oil-slick membrane","pearlescent cartilage","vitreous mucus",
       "silica pulp","foam enamel","candy tumor","alien aspic",
       "radioactive sherbet","shuffle substances","shuffle mutant matter"] },
+  { id: "liquid-cut", tab: "Effects", group: "Light", title: "Liquid Cut",
+    on: ["cutAmount"], reset: ["cutMode", ...cutControls],
+    hint: "Carve the math into glass. Highlights follow the curves you already have.",
+    keywords: [...cutModes, "glass", "bevel", "relief", "pearlescent", "shiny",
+      "field normals", "iridescence", "slope", "emboss", "polish", "raking light"] },
   { id: "schlieren", tab: "Effects", group: "Light", title: "Schlieren Refractive Glass",
     on: ["schlierenAmount"],
     reset: ["schlierenMode","schlierenEtching","schlierenKinetics","schlierenAmount","schlierenScale","schlierenBend",

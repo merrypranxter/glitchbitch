@@ -17,7 +17,7 @@ export function applyCut(s, name) {
 export const cutDefaults = {...applyCut({},cutModes[0]), cutAmount:0};
 
 export function shuffleCut(s, random=Math.random) {
-  const options = cutModes.filter(name => name !== s.cutMode);
+  const options = s.cutAmount > 0 ? cutModes.filter(name => name !== s.cutMode) : cutModes;
   const next = applyCut(s, options[Math.min(options.length-1, Math.floor(random()*options.length))]);
   for (const key of cutControls)
     next[key] = Math.min(100,Math.max(0,next[key]+(random()-.5)*32));

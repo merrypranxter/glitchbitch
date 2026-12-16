@@ -16,8 +16,8 @@ const newLooks = [
 ];
 
 test("shader-vault mutants append three engines without renumbering the original seventeen", () => {
-  assert.deepEqual(engines.slice(17), newNames);
-  assert.equal(engines.length, 20);
+  assert.deepEqual(engines.slice(17,20), newNames);
+  assert.equal(engines.length, 26);
   assert.equal(engineInfo[16].name, "Stereo Ghost Machine");
   for (const kind of [17, 18, 19]) {
     const recipe = parseDocument({ ...initial, engine: kind }).state;
@@ -25,7 +25,7 @@ test("shader-vault mutants append three engines without renumbering the original
     const secondary = parseDocument({ ...initial, secondaryEngine: kind, blend: 50 }).state;
     assert.equal(secondary.secondaryEngine, kind);
   }
-  assert.throws(() => parseDocument({ ...initial, engine: 20 }));
+  assert.throws(() => parseDocument({ ...initial, engine: 26 }));
 });
 
 test("six editable looks round-trip, inherit palette, and never generate captions", () => {

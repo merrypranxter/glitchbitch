@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { ArrowUpRight } from "lucide-react";
 import Modal from "./Modal";
-import { looks, paletteName } from "../data";
+import {glassLooks} from "../glass-looks.js";
+import { looks as classicLooks, paletteName } from "../data";
 import { createRenderer } from "../renderer";
+const looks = [...glassLooks, ...classicLooks];
 export default function Lookbook({ onClose, onApply }) {
   const [category, setCategory] = useState("All");
   const categories = ["All", ...new Set(looks.map((look) => look.family || "Original"))];

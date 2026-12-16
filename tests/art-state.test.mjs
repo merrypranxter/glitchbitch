@@ -44,7 +44,7 @@ test("invalid seed, clock, color and source data cannot enter the renderer", () 
     { ...initial, seed: -1 },
     { ...initial, colors: ["#abc", "javascript:bad"] },
     { ...initial, marks: [{ ...makeMark(initial), radius: 8 }] },
-    { ...initial, engine: 20 },
+    { ...initial, engine: 26 },
     { ...initial, blend: NaN },
   ])
     assert.throws(() => parseDocument(bad));
@@ -178,11 +178,11 @@ test("memory renderer only activates when explicitly enabled", async () => {
 
 test("new math and ambient movement preserve valid recipe and clock semantics", async () => {
   const {engines, motionModes} = await import("../src/data.js");
-  assert.equal(engines.length, 20);
+  assert.equal(engines.length, 26);
   assert.deepEqual(engines.slice(12,15), ["Hyperbolic CRT", "Candy fractal portal", "Fivefold diffraction"]);
   assert.equal(engines[15], "Chromatic infection");
   assert.equal(engines[16], "Stereo Ghost Machine");
-  assert.deepEqual(engines.slice(17), ["Schottky Lace","Sigil Glass","Moiré DNA"]);
+  assert.deepEqual(engines.slice(17,20), ["Schottky Lace","Sigil Glass","Moiré DNA"]);
   assert.equal(motionModes.length, 5);
   for(const name of ["hyperbolicFold","fractalZoom","juliaMix","quasiDensity","motionAmount","motionRate","lightMotion"]){
     const value=73, s={...initial,[name]:value};

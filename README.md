@@ -18,7 +18,11 @@ The production output is `dist/`. Serve it with a static web server. WebGL and h
 
 ## Make something strange
 
-**16 engines:** The original 12 mathematical fields, plus Hyperbolic CRT, Candy fractal portal, Fivefold diffraction, and **Chromatic infection**, a real seeded Gray–Scott reaction-diffusion organism. All retain the palette, touch, layering, and animation pipeline. The Lookbook has **43 editable recipes**, including six biological designs.
+**26 engines.** The six newest fields are Double Helix, Candy Siphon, Bell Static, Opal Knot, Slinky Press and Pearl Jam. Choose one under Math → Engine or blend it as a second layer. Choosing an engine keeps your current palette and effects.
+
+**Liquid Cut.** Open FX → Light → Liquid Cut to shape the base contours of any engine. Blown sugar rounds the ridges, Knife pleats gives them sharp faces, Mercury wells scoops out hollows and Abalone lays iridescent bands across them. The finish buttons load all seven settings. For a stationary light, set Light travel to zero and rotate Light angle. To bring the original surface back, set strength to zero. Older recipes start with Liquid Cut off.
+
+**163 editable looks.** Lookbook → Liquid Cut has six starting points. Try Mother of Everything for pearly pastels or Venetian Blind Acid Test for a corrugated screen. Applying a full look replaces the recipe while keeping touch sources and aspect ratio. The suggested finish button below each new engine changes only Liquid Cut.
 
 **Layers:** Mix, multiply, or take the absolute difference of two scalar fields. The fields share structure controls, local touch sources, and a geometry clock. Blend at zero bypasses the second engine completely.
 

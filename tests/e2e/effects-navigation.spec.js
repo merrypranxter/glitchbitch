@@ -4,7 +4,7 @@ import { effectSections } from '../../src/effects-navigation.js';
 const room = page => page.locator('.effects-workbench');
 async function start(page, isMobile) {
   await page.goto('/',{waitUntil:'domcontentloaded'});
-  await expect(page.locator('.engine-grid button')).toHaveCount(20);
+  await expect(page.locator('.engine-grid button')).toHaveCount(26);
   if (isMobile) await page.locator('.mobile-controls').getByRole('button', {name:'Effects', exact:true}).click();
   await expect(room(page)).toBeVisible();
 }

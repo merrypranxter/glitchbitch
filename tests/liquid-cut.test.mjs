@@ -68,3 +68,20 @@ test("Mutate keeps inactive cuts dormant, Surprise can activate them and uses en
   assert.equal(surprise.engine,first.engine);
   assert.ok(surprise.cutAmount>0);
 });
+
+test("an inactive finish never removes a choice from Surprise or Weird",async()=>{
+  const {fullWeirdShuffle}=await import("../src/ecosystem-randomizer.js");
+  const baseRandomizer=(s,r)=>randomize(s,{},false,r);
+  for(const {name} of cuts){
+    const off={...initial,cutMode:name,cutAmount:0};
+    const rng=()=>0.1;
+    const surprise=baseRandomizer(off,rng);
+    const weird=fullWeirdShuffle(off,rng,{level:"Wild",preserveCore:false,baseRandomizer});
+    for(const roll of [surprise,weird]){
+      assert.ok(roll.cutAmount>0);
+      assert.equal(roll.cutMode,"Blown sugar");
+    }
+    for(const [i,cut] of cuts.entries())
+      assert.equal(shuffleCut(off,()=>(i+.5)/cuts.length).cutMode,cut.name);
+  }
+});

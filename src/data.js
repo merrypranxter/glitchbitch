@@ -2797,7 +2797,7 @@ export function randomize(state, locks={}, mutate=false, random=Math.random) {
   s.kdMode=sample(kdModes,random);
   s.kdAmount=random()<.38?39+random()*61:0;
   for(const key of kdControls)if(key!=="kdAmount")s[key]=random()*100;
-  Object.assign(s,shuffleCut({cutMode:state.cutMode},random));
+  Object.assign(s,shuffleCut({cutMode:state.cutMode,cutAmount:state.cutAmount},random));
   if(random()>.36)s.cutAmount=0;
   s.vcMode=sample(vcModes,random);
   s.vcAmount=random()<.50?36+random()*64:0;
